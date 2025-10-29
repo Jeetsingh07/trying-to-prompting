@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GiftCard Exchange - Buy & Sell Gift Cards</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-indigo-600">🎁 GiftCard Exchange</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showSection('marketplace')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-indigo-600">Marketplace</button>
+                    <button onclick="showSection('sell')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-indigo-600">Sell Card</button>
+                    <button onclick="showSection('my-listings')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-indigo-600">My Listings</button>
+                    <button onclick="showSection('cart')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-indigo-600">
+                        Cart <span id="cart-count" class="bg-red-500 text-white rounded-full px-2 py-1 text-xs">0</span>
+                    </button>
+                    <button onclick="showSection('admin')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-indigo-600">Admin</button>
+                    <div id="user-info" class="flex items-center space-x-2">
+                        <span id="username-display" class="text-sm font-medium text-gray-700"></span>
+                        <button id="auth-btn" onclick="toggleAuth()" class="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700">Login</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Login/Register Section -->
+        <div id="auth-section" class="hidden">
+            <div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-8 fade-in">
+                <h2 class="text-2xl font-bold mb-6 text-center text-gray-800">Welcome Back</h2>
+                <div class="space-y-4">
+                    <input type="text" id="auth-username" placeholder="Username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" id="auth-password" placeholder="Password" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex space-x-2">
+                        <button onclick="login()" class="flex-1 bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700">Login</button>
+                        <button onclick="register()" class="flex-1 bg-green-600 text-white py-2 rounded-md hover:bg-green-700">Register</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Marketplace Section -->
+        <div id="marketplace-section" class="hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Gift Card Marketplace</h2>
+                <div class="flex flex-wrap gap-4 mb-6">
+                    <input type="text" id="search-input" placeholder="Search by brand..." onkeyup="filterCards()" class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select id="category-filter" onchange="filterCards()" class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">All Categories</option>
+                        <option value="Retail">Retail</option>
+                        <option value="Restaurant">Restaurant</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <select id="sort-filter" onchange="filterCards()" class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="newest">Newest First</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="discount">Best Discount</option>
+                    </select>
+                </div>
+                <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Cards will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Sell Card Section -->
+        <div id="sell-section" class="hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8 fade-in">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">Sell Your Gift Card</h2>
+                <form id="sell-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Brand Name</label>
+                        <input type="text" id="brand" placeholder="e.g., Amazon, Starbucks" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                        <select id="category" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">Select Category</option>
+                            <option value="Retail">Retail</option>
+                            <option value="Restaurant">Restaurant</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Travel">Travel</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Card Value ($)</label>
+                            <input type="number" id="value" placeholder="100" min="1" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Selling Price ($)</label>
+                            <input type="number" id="price" placeholder="85" min="1" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Card Number</label>
+                        <input type="text" id="card-number" placeholder="XXXX-XXXX-XXXX-XXXX" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">PIN (if applicable)</label>
+                        <input type="text" id="pin" placeholder="Optional" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Expiry Date</label>
+                        <input type="date" id="expiry" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+                        <textarea id="notes" rows="3" placeholder="Any additional information about the card" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+                        <p class="text-sm text-yellow-800">Platform fee: <span id="fee-display">10%</span> will be deducted from your selling price</p>
+                        <p class="text-sm font-semibold text-yellow-900">You will receive: $<span id="receive-amount">0</span></p>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700">List Gift Card</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- My Listings Section -->
+        <div id="my-listings-section" class="hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">My Listings</h2>
+            <div id="my-listings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- User's listings will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Cart Section -->
+        <div id="cart-section" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">Shopping Cart</h2>
+                <div id="cart-items" class="bg-white rounded-lg shadow-lg p-6">
+                    <!-- Cart items will be displayed here -->
+                </div>
+                <div id="cart-summary" class="mt-6 bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex justify-between text-lg font-semibold">
+                        <span>Total:</span>
+                        <span id="cart-total">$0.00</span>
+                    </div>
+                    <button onclick="checkout()" class="w-full mt-4 bg-green-600 text-white py-3 rounded-md hover:bg-green-700">Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Section -->
+        <div id="admin-section" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6">Admin Panel</h2>
+                <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                    <h3 class="text-xl font-semibold mb-4">Platform Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Commission Rate (%)</label>
+                            <input type="number" id="commission-rate" min="0" max="50" value="10" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <button onclick="updateCommission()" class="bg-indigo-600 text-white px-6 py-2 rounded-md hover:bg-indigo-700">Update Commission</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-semibold mb-4">Platform Statistics</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <p class="text-sm text-blue-600">Total Listings</p>
+                            <p class="text-2xl font-bold text-blue-800" id="total-listings">0</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <p class="text-sm text-green-600">Total Sales</p>
+                            <p class="text-2xl font-bold text-green-800" id="total-sales">0</p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <p class="text-sm text-purple-600">Revenue Generated</p>
+                            <p class="text-2xl font-bold text-purple-800" id="total-revenue">$0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize data structures
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+        let giftCards = JSON.parse(localStorage.getItem('giftCards')) || [];
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let platformSettings = JSON.parse(localStorage.getItem('platformSettings')) || { commissionRate: 10 };
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSampleData();
+            updateAuthUI();
+            showSection('marketplace');
+            updateCartCount();
+            document.getElementById('commission-rate').value = platformSettings.commissionRate;
+            updateFeeDisplay();
+        });
+
+        // Load sample data if empty
+        function loadSampleData() {
+            if (giftCards.length === 0) {
+                const sampleCards = [
+                    {
+                        id: Date.now() + 1,
+                        brand: 'Amazon',
+                        category: 'Retail',
+                        value: 100,
+                        price: 85,
+                        cardNumber: 'XXXX-XXXX-XXXX-1234',
+                        pin: '',
+                        expiry: '2025-12-31',
+                        notes: 'Perfect for online shopping',
+                        seller: 'admin',
+                        status: 'available',
+                        dateAdded: new Date().toISOString()
+                    },
+                    {
+                        id: Date.now() + 2,
+                        brand: 'Starbucks',
+                        category: 'Restaurant',
+                        value: 50,
+                        price: 42,
+                        cardNumber: 'XXXX-XXXX-XXXX-5678',
+                        pin: '1234',
+                        expiry: '2025-06-30',
+                        notes: 'Great for coffee lovers',
+                        seller: 'admin',
+                        status: 'available',
+                        dateAdded: new Date().toISOString()
+                    },
+                    {
+                        id: Date.now() + 3,
+                        brand: 'Netflix',
+                        category: 'Entertainment',
+                        value: 75,
+                        price: 65,
+                        cardNumber: 'XXXX-XXXX-XXXX-9012',
+                        pin: '',
+                        expiry: '2026-01-31',
+                        notes: 'Stream your favorite shows',
+                        seller: 'admin',
+                        status: 'available',
+                        dateAdded: new Date().toISOString()
+                    }
+                ];
+                giftCards = sampleCards;
+                localStorage.setItem('giftCards', JSON.stringify(giftCards));
+            }
+        }
+
+        // Authentication functions
+        function toggleAuth() {
+            if (currentUser) {
+                logout();
+            } else {
+                showSection('auth');
+            }
+        }
+
+        function login() {
+            const username = document.getElementById('auth-username').value;
+            const password = document.getElementById('auth-password').value;
+            
+            if (!username || !password) {
+                alert('Please enter username and password');
+                return;
+            }
+            
+            const user = users.find(u => u.username === username && u.password === password);
+            if (user) {
+                currentUser = user;
+                updateAuthUI();
+                showSection('marketplace');
+                alert('Login successful!');
+            } else {
+                alert('Invalid credentials');
+            }
+        }
+
+        function register() {
+            const username = document.getElementById('auth-username').value;
+            const password = document.getElementById('auth-password').value;
+            
+            if (!username || !password) {
+                alert('Please enter username and password');
+                return;
+            }
+            
+            if (users.find(u => u.username === username)) {
+                alert('Username already exists');
+                return;
+            }
+            
+            const newUser = {
+                id: Date.now(),
+                username: username,
+                password: password,
+                balance: 1000, // Starting balance
+                joinDate: new Date().toISOString()
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            currentUser = newUser;
+            updateAuthUI();
+            showSection('marketplace');
+            alert('Registration successful! You have been given $1000 starting balance.');
+        }
+
+        function logout() {
+            currentUser = null;
+            updateAuthUI();
+            showSection('marketplace');
+        }
+
+        function updateAuthUI() {
+            const authBtn = document.getElementById('auth-btn');
+            const usernameDisplay = document.getElementById('username-display');
+            
+            if (currentUser) {
+                authBtn.textContent = 'Logout';
+                usernameDisplay.textContent = `Welcome, ${currentUser.username} ($${currentUser.balance || 0})`;
+            } else {
+                authBtn.textContent = 'Login';
+                usernameDisplay.textContent = '';
+            }
+        }
+
+        // Section navigation
+        function showSection(section) {
+            // Hide all sections
+            document.querySelectorAll('[id$="-section"]').forEach(s => s.classList.add('hidden'));
+            
+            // Show selected section
+            const sectionElement = document.getElementById(`${section}-section`);
+            if (sectionElement) {
+                sectionElement.classList.remove('hidden');
+                sectionElement.classList.add('fade-in');
+            }
+            
+            // Load section-specific content
+            if (section === 'marketplace') {
+                loadMarketplace();
+            } else if (section === 'my-listings') {
+                if (!currentUser) {
+                    alert('Please login to view your listings');
+                    showSection('auth');
+                    return;
+                }
+                loadMyListings();
+            } else if (section === 'cart') {
+                loadCart();
+            } else if (section === 'admin') {
+                loadAdminStats();
+            } else if (section === 'sell') {
+                if (!currentUser) {
+                    alert('Please login to sell gift cards');
+                    showSection('auth');
+                    return;
+                }
+            }
+        }
+
+        // Marketplace functions
+        function loadMarketplace() {
+            const grid = document.getElementById('cards-grid');
+            const availableCards = giftCards.filter(card => card.status === 'available');
+            
+            if (availableCards.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-500">No gift cards available at the moment</p>';
+                return;
+            }
+            
+            grid.innerHTML = availableCards.map(card => createCardHTML(card)).join('');
+        }
+
+        function createCardHTML(card) {
+            const discount = Math.round((1 - card.price / card.value) * 100);
+            return `
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden card-hover">
+                    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white p-4">
+                        <h3 class="text-xl font-bold">${card.brand}</h3>
+                        <p class="text-sm opacity-90">${card.category}</p>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <p class="text-gray-500 text-sm">Card Value</p>
+                                <p class="text-2xl font-bold text-gray-800">$${card.value}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-gray-500 text-sm">Your Price</p>
+                                <p class="text-2xl font-bold text-green-600">$${card.price}</p>
+                            </div>
+                        </div>
+                        <div class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold text-center mb-3">
+                            Save ${discount}%
+                        </div>
+                        <p class="text-gray-600 text-sm mb-2">Expires: ${new Date(card.expiry).toLocaleDateString()}</p>
+                        <p class="text-gray-500 text-sm mb-4">${card.notes || 'No additional notes'}</p>
+                        <button onclick="addToCart(${card.id})" class="w-full bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700 transition">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function filterCards() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const categoryFilter = document.getElementById('category-filter').value;
+            const sortFilter = document.getElementById('sort-filter').value;
+            
+            let filteredCards = giftCards.filter(card => card.status === 'available');
+            
+            // Apply search filter
+            if (searchTerm) {
+                filteredCards = filteredCards.filter(card => 
+                    card.brand.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            // Apply category filter
+            if (categoryFilter) {
+                filteredCards = filteredCards.filter(card => 
+                    card.category === categoryFilter
+                );
+            }
+            
+            // Apply sorting
+            switch(sortFilter) {
+                case 'price-low':
+                    filteredCards.sort((a, b) => a.price - b.price);
+                    break;
+                case 'price-high':
+                    filteredCards.sort((a, b) => b.price - a.price);
+                    break;
+                case 'discount':
+                    filteredCards.sort((a, b) => {
+                        const discountA = (a.value - a.price) / a.value;
+                        const discountB = (b.value - b.price) / b.value;
+                        return discountB - discountA;
+                    });
+                    break;
+                case 'newest':
+                default:
+                    filteredCards.sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded));
+            }
+            
+            const grid = document.getElementById('cards-grid');
+            if (filteredCards.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-500">No cards match your criteria</p>';
+            } else {
+                grid.innerHTML = filteredCards.map(card => createCardHTML(card)).join('');
+            }
+        }
+
+        // Sell card functions
+        document.getElementById('sell-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentUser) {
+                alert('Please login to sell gift cards');
+                showSection('auth');
+                return;
+            }
+            
+            const newCard = {
+                id: Date.now(),
+                brand: document.getElementById('brand').value,
+                category: document.getElementById('category').value,
+                value: parseFloat(document.getElementById('value').value),
+                price: parseFloat(document.getElementById('price').value),
+                cardNumber: document.getElementById('card-number').value,
+                pin: document.getElementById('pin').value,
+                expiry: document.getElementById('expiry').value,
+                notes: document.getElementById('notes').value,
+                seller: currentUser.username,
+                status: 'available',
+                dateAdded: new Date().toISOString()
+            };
+            
+            giftCards.push(newCard);
+            localStorage.setItem('giftCards', JSON.stringify(giftCards));
+            
+            alert('Gift card listed successfully!');
+            document.getElementById('sell-form').reset();
+            showSection('marketplace');
+        });
+
+        // Update fee display when price changes
+        document.getElementById('price')?.addEventListener('input', updateFeeDisplay);
+        
+        function updateFeeDisplay() {
+            const price = parseFloat(document.getElementById('price')?.value) || 0;
+            const fee = platformSettings.commissionRate;
+            const receiveAmount = price * (1 - fee / 100);
+            
+            document.getElementById('fee-display').textContent = `${fee}%`;
+            document.getElementById('receive-amount').textContent = receiveAmount.toFixed(2);
+        }
+
+        // My Listings functions
+        function loadMyListings() {
+            const grid = document.getElementById('my-listings-grid');
+            const myCards = giftCards.filter(card => card.seller === currentUser.username);
+            
+            if (myCards.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-500">You have no listings yet</p>';
+                return;
+            }
+            
+            grid.innerHTML = myCards.map(card => `
+                <div class="bg-white rounded-lg shadow-lg p-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="text-lg font-bold">${card.brand}</h3>
+                        <span class="px-2 py-1 rounded text-xs font-semibold ${
+                            card.status === 'available' ? 'bg-green-100 text-green-800' : 
+                            card.status === 'sold' ? 'bg-gray-100 text-gray-800' : 
+                            'bg-yellow-100 text-yellow-800'
+                        }">
+                            ${card.status}
+                        </span>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-2">${card.category}</p>
+                    <div class="flex justify-between mb-3">
+                        <span class="text-gray-500">Value: $${card.value}</span>
+                        <span class="text-green-600 font-semibold">Price: $${card.price}</span>
+                    </div>
+                    ${card.status === 'available' ? `
+                        <div class="flex space-x-2">
+                            <button onclick="editCard(${card.id})" class="flex-1 bg-blue-600 text-white py-1 rounded text-sm hover:bg-blue-700">Edit</button>
+                            <button onclick="removeCard(${card.id})" class="flex-1 bg-red-600 text-white py-1 rounded text-sm hover:bg-red-700">Remove</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function removeCard(cardId) {
+            if (confirm('Are you sure you want to remove this listing?')) {
+                giftCards = giftCards.filter(card => card.id !== cardId);
+                localStorage.setItem('giftCards', JSON.stringify(giftCards));
+                loadMyListings();
+            }
+        }
+
+        // Cart functions
+        function addToCart(cardId) {
+            if (!currentUser) {
+                alert('Please login to add items to cart');
+                showSection('auth');
+                return;
+            }
+            
+            const card = giftCards.find(c => c.id === cardId);
+            if (!card) return;
+            
+            if (cart.find(item => item.id === cardId)) {
+                alert('This card is already in your cart');
+                return;
+            }
+            
+            cart.push(card);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartCount();
+            alert('Added to cart successfully!');
+        }
+
+        function updateCartCount() {
+            document.getElementById('cart-count').textContent = cart.length;
+        }
+
+        function loadCart() {
+            const cartItems = document.getElementById('cart-items');
+            const cartTotal = document.getElementById('cart-total');
+            
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p class="text-center text-gray-500">Your cart is empty</p>';
+                cartTotal.textContent = '$0.00';
+                return;
+            }
+            
+            let total = 0;
+            cartItems.innerHTML = cart.map(item => {
+                total += item.price;
+                return `
+                    <div class="flex justify-between items-center border-b pb-4 mb-4">
+                        <div>
+                            <h4 class="font-semibold">${item.brand}</h4>
+                            <p class="text-gray-600 text-sm">Value: $${item.value}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-semibold text-green-600">$${item.price}</p>
+                            <button onclick="removeFromCart(${item.id})" class="text-red-600 text-sm hover:underline">Remove</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            cartTotal.textContent = `$${total.toFixed(2)}`;
+        }
+
+        function removeFromCart(cardId) {
+            cart = cart.filter(item => item.id !== cardId);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartCount();
+            loadCart();
+        }
+
+        function checkout() {
+            if (!currentUser) {
+                alert('Please login to checkout');
+                showSection('auth');
+                return;
+            }
+            
+            if (cart.length === 0) {
+                alert('Your cart is empty');
+                return;
+            }
+            
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            
+            if (currentUser.balance < total) {
+                alert(`Insufficient balance. You need $${total} but have $${currentUser.balance}`);
+                return;
+            }
+            
+            // Process the purchase
+            currentUser.balance -= total;
+            
+            // Mark cards as sold and create transactions
+            cart.forEach(item => {
+                const cardIndex = giftCards.findIndex(c => c.id === item.id);
+                if (cardIndex !== -1) {
+                    giftCards[cardIndex].status = 'sold';
+                    
+                    // Create transaction record
+                    transactions.push({
+                        id: Date.now() + Math.random(),
+                        buyer: currentUser.username,
+                        seller: item.seller,
+                        card: item,
+                        amount: item.price,
+                        commission: item.price * (platformSettings.commissionRate / 100),
+                        date: new Date().toISOString()
+                    });
+                    
+                    // Update seller's balance
+                    const seller = users.find(u => u.username === item.seller);
+                    if (seller) {
+                        const sellerAmount = item.price * (1 - platformSettings.commissionRate / 100);
+                        seller.balance = (seller.balance || 0) + sellerAmount;
+                    }
+                }
+            });
+            
+            // Update storage
+            localStorage.setItem('giftCards', JSON.stringify(giftCards));
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            // Clear cart
+            cart = [];
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartCount();
+            updateAuthUI();
+            
+            alert(`Purchase successful! You bought ${cart.length} gift card(s) for $${total.toFixed(2)}`);
+            showSection('marketplace');
+        }
+
+        // Admin functions
+        function updateCommission() {
+            const newRate = parseFloat(document.getElementById('commission-rate').value);
+            if (newRate < 0 || newRate > 50) {
+                alert('Commission rate must be between 0 and 50%');
+                return;
+            }
+            
+            platformSettings.commissionRate = newRate;
+            localStorage.setItem('platformSettings', JSON.stringify(platformSettings));
+            alert(`Commission rate updated to ${newRate}%`);
+            updateFeeDisplay();
+        }
+
+        function loadAdminStats() {
+            const totalListings = giftCards.length;
+            const totalSales = transactions.length;
+            const totalRevenue = transactions.reduce((sum, t) => sum + t.commission, 0);
+            
+            document.getElementById('total-listings').textContent = totalListings;
+            document.getElementById('total-sales').textContent = totalSales;
+            document.getElementById('total-revenue').textContent = `$${totalRevenue.toFixed(2)}`;
+        }
+    </script>
+</body>
+</html>
